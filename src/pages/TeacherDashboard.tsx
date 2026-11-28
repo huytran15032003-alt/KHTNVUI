@@ -3,16 +3,22 @@ import {
   Bell,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
   ClipboardCheck,
   Edit3,
+  Flame,
+  KeyRound,
   Plus,
   RotateCcw,
   Trash2,
+  Trophy,
+  UserCheck,
   Users,
   Video,
 } from 'lucide-react';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
+import { Grade7Leaderboard } from '../components/Grade7Leaderboard';
 import { Modal } from '../components/Modal';
 import { Navbar, type NavItem } from '../components/Navbar';
 import {
@@ -22,17 +28,19 @@ import {
   SubjectIllustration,
 } from '../components/ScienceIllustrations';
 import { Sidebar, type SidebarItem } from '../components/Sidebar';
+import { StudentAvatar } from '../components/StudentAvatar';
+import { TeacherAccountApproval } from '../components/TeacherAccountApproval';
+import { TeacherPasswordModal } from '../components/TeacherPasswordModal';
+import { GRADE_7_CLASSES } from '../config/teacherConfig';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import { CHAPTER7_META } from '../data/chapter7Data.js';
 import type {
   AnnouncementPriority,
   Chapter7Lesson,
-  GradeLevel,
   SubjectArea,
 } from '../types/lms';
 import {
-  calculateCompletionRate,
   classifyStudentPerformance,
   extractYouTubeId,
   validateAnnouncementInput,
@@ -40,10 +48,16 @@ import {
   validateLessonInput,
 } from '../utils/lmsLogic';
 
-type TeacherTab = 'lessons' | 'quizzes' | 'announcements' | 'students';
+type TeacherTab =
+  | 'lessons'
+  | 'quizzes'
+  | 'announcements'
+  | 'approvals'
+  | 'students'
+  | 'leaderboard';
 
 export function TeacherDashboard() {
-  const { user } = useAuth();
+  const { user, studentAccounts } = useAuth();
   const {
     lessons,
     chapter7Lessons,
@@ -64,6 +78,8 @@ export function TeacherDashboard() {
 
   const [activeTab, setActiveTab] = useState<TeacherTab>('lessons');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [passwordModalOpen, setPasswordModalOpen] = useState(false);
+  const [rosterClassFilter, setRosterClassFilter] = useState<string>('Tất cả khối 7');
 
   // Edit Chapter 7 Lesson (YouTube link & review questions) modal state
   const [editingCh7Id, setEditingCh7Id] = useState<string | null>(null);
@@ -82,11 +98,10 @@ export function TeacherDashboard() {
   const [newQErrors, setNewQErrors] = useState<Record<string, string>>({});
   const [newQSuccess, setNewQSuccess] = useState<string | null>(null);
 
-  // Create General Lesson modal state
+  // Create General Grade 7 Lesson modal state
   const [lessonModalOpen, setLessonModalOpen] = useState(false);
   const [lessonTitle, setLessonTitle] = useState('');
   const [lessonSubject, setLessonSubject] = useState<SubjectArea>('Sinh học');
-  const [lessonGrade, setLessonGrade] = useState<GradeLevel>(7);
   const [lessonDuration, setLessonDuration] = useState(15);
   const [lessonSummary, setLessonSummary] = useState('');
   const [lessonFormula, setLessonFormula] = useState('');
@@ -102,11 +117,10 @@ export function TeacherDashboard() {
   const [annContent, setAnnContent] = useState('');
   const [annErrors, setAnnErrors] = useState<Record<string, string>>({});
 
-  // Create Quiz modal state
+  // Create Grade 7 Quiz modal state
   const [quizModalOpen, setQuizModalOpen] = useState(false);
   const [quizTitle, setQuizTitle] = useState('');
   const [quizSubject, setQuizSubject] = useState<SubjectArea>('Vật lí');
-  const [quizGrade, setQuizGrade] = useState<GradeLevel>(7);
   const [quizPrompt, setQuizPrompt] = useState('');
   const [quizOptionA, setQuizOptionA] = useState('');
   const [quizOptionB, setQuizOptionB] = useState('');
@@ -125,53 +139,68 @@ export function TeacherDashboard() {
     [chapter7Lessons, lessons],
   );
 
-  const avgClassCompletion = useMemo(() => {
-    if (classRoster.length === 0 || allLessonIds.length === 0) return 0;
-    const total = classRoster.reduce(
-      (sum, student) =>
-        sum + calculateCompletionRate(student.completedLessonIds, allLessonIds),
+  const pendingAccountsCount = useMemo(
+    () => studentAccounts.filter((acc) => acc.approvalStatus === 'pending').length,
+    [studentAccounts],
+  );
+
+  const totalQuestionBankCount = useMemo(() => {
+    const ch7Count = chapter7Lessons.reduce(
+      (sum, l) => sum + l.reviewQuestions.length,
       0,
     );
-    return Math.round(total / classRoster.length);
-  }, [classRoster, allLessonIds]);
+    const quizCount = quizzes.reduce((sum, q) => sum + q.questions.length, 0);
+    return ch7Count + quizCount;
+  }, [chapter7Lessons, quizzes]);
 
-  const totalChapter7Questions = useMemo(
-    () =>
-      chapter7Lessons.reduce((sum, l) => sum + l.reviewQuestions.length, 0),
-    [chapter7Lessons],
-  );
+  const filteredRoster = useMemo(() => {
+    if (rosterClassFilter === 'Tất cả khối 7') return classRoster;
+    return classRoster.filter((s) => s.className === rosterClassFilter);
+  }, [classRoster, rosterClassFilter]);
 
   const navItems: NavItem[] = [
     { id: 'lessons', label: 'Bài giảng' },
     { id: 'quizzes', label: 'Đề kiểm tra' },
-    { id: 'announcements', label: 'Thông báo' },
+    { id: 'approvals', label: 'Duyệt tài khoản' },
     { id: 'students', label: 'Học sinh' },
+    { id: 'leaderboard', label: 'Bảng xếp hạng' },
   ];
 
   const sidebarItems: SidebarItem[] = [
     {
       id: 'lessons',
-      label: 'Quản lý bài giảng',
+      label: 'Quản lý bài giảng 7',
       icon: <BookOpen className="h-5 w-5" />,
       count: chapter7Lessons.length + lessons.length,
     },
     {
       id: 'quizzes',
-      label: 'Ngân hàng đề thi',
+      label: 'Ngân hàng câu hỏi 7',
       icon: <ClipboardCheck className="h-5 w-5" />,
       count: quizzes.length,
     },
     {
-      id: 'announcements',
-      label: 'Thông báo lớp học',
-      icon: <Bell className="h-5 w-5" />,
-      count: announcements.length,
+      id: 'approvals',
+      label: 'Duyệt tài khoản',
+      icon: <UserCheck className="h-5 w-5" />,
+      count: pendingAccountsCount,
     },
     {
       id: 'students',
-      label: 'Tiến độ học sinh',
+      label: 'Bảng điểm khối 7',
       icon: <Users className="h-5 w-5" />,
       count: classRoster.length,
+    },
+    {
+      id: 'leaderboard',
+      label: 'Bảng xếp hạng khối 7',
+      icon: <Trophy className="h-5 w-5" />,
+    },
+    {
+      id: 'announcements',
+      label: 'Thông báo khối 7',
+      icon: <Bell className="h-5 w-5" />,
+      count: announcements.length,
     },
   ];
 
@@ -268,7 +297,7 @@ export function TeacherDashboard() {
     addLesson({
       title: lessonTitle,
       subject: lessonSubject,
-      grade: lessonGrade,
+      grade: 7,
       durationMinutes: Number(lessonDuration),
       summary: lessonSummary,
       keyFormula: lessonFormula,
@@ -330,7 +359,7 @@ export function TeacherDashboard() {
     addQuiz({
       title: quizTitle,
       subject: quizSubject,
-      grade: quizGrade,
+      grade: 7,
       durationMinutes: 10,
       questions: [
         {
@@ -387,7 +416,16 @@ export function TeacherDashboard() {
                 </h1>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setPasswordModalOpen(true)}
+                  aria-label="Đổi mật khẩu tài khoản Quản lý"
+                >
+                  <KeyRound className="h-4 w-4" aria-hidden="true" />
+                  <span>Đổi mật khẩu</span>
+                </Button>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -400,7 +438,7 @@ export function TeacherDashboard() {
               </div>
             </div>
 
-            {/* 4-column tabular KPI strip */}
+            {/* 4-column tabular KPI strip (Grade 7 focus) */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 pt-6">
               <div>
                 <p className="text-sm text-slate-600">Bài giảng Chương VII</p>
@@ -412,29 +450,39 @@ export function TeacherDashboard() {
                 </p>
               </div>
               <div>
-                <p className="text-sm text-slate-600">Câu hỏi Chương VII</p>
+                <p className="text-sm text-slate-600">Ngân hàng câu hỏi 7</p>
                 <p
                   className="mt-1 text-3xl font-bold font-mono tabular-nums text-slate-900"
                   data-testid="teacher-ch7-questions-count"
                 >
-                  {totalChapter7Questions}
+                  {totalQuestionBankCount}
                 </p>
               </div>
               <div>
-                <p className="text-sm text-slate-600">Chuyên đề mở rộng</p>
+                <p className="text-sm text-slate-600">Học sinh khối 7 duyệt</p>
                 <p
-                  className="mt-1 text-3xl font-bold font-mono tabular-nums text-slate-900"
-                  data-testid="teacher-lesson-count"
+                  className="mt-1 text-3xl font-bold font-mono tabular-nums text-emerald-700"
+                  data-testid="teacher-approved-students-count"
                 >
-                  {lessons.length}
+                  {classRoster.length}
                 </p>
               </div>
-              <div>
-                <p className="text-sm text-slate-600">Hoàn thành TB</p>
-                <p className="mt-1 text-3xl font-bold font-mono tabular-nums text-emerald-700">
-                  {avgClassCompletion}%
+              <button
+                type="button"
+                onClick={() => setActiveTab('approvals')}
+                className="text-left group rounded-xl -m-2 p-2 hover:bg-amber-50/70 transition-colors"
+                aria-label="Mở danh sách tài khoản chờ duyệt"
+              >
+                <p className="text-sm text-slate-600 group-hover:text-amber-900">
+                  Tài khoản chờ duyệt
                 </p>
-              </div>
+                <p
+                  className="mt-1 text-3xl font-bold font-mono tabular-nums text-amber-700"
+                  data-testid="teacher-pending-count"
+                >
+                  {pendingAccountsCount}
+                </p>
+              </button>
             </div>
           </Card>
 
@@ -735,22 +783,61 @@ export function TeacherDashboard() {
             </section>
           )}
 
-          {/* TAB 4: STUDENT PROGRESS */}
+          {/* TAB 4: ACCOUNT APPROVALS */}
+          {activeTab === 'approvals' && <TeacherAccountApproval />}
+
+          {/* TAB 5: GRADE 7 STUDENT PROGRESS & GRADEBOOK */}
           {activeTab === 'students' && (
             <section
               aria-labelledby="teacher-students-heading"
               className="space-y-6"
             >
-              <div>
-                <h2
-                  id="teacher-students-heading"
-                  className="text-2xl font-bold text-slate-900"
-                >
-                  Tiến độ học tập của lớp
-                </h2>
-                <p className="text-base text-slate-600 mt-0.5">
-                  Theo dõi số bài đã hoàn thành, điểm rèn luyện từ ôn tập nhanh và điểm kiểm tra.
-                </p>
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div>
+                  <h2
+                    id="teacher-students-heading"
+                    className="text-2xl font-bold text-slate-900"
+                  >
+                    Bảng điểm &amp; tiến độ học sinh khối 7
+                  </h2>
+                  <p className="text-base text-slate-600 mt-0.5">
+                    Chỉ hiển thị học sinh các lớp khối 7 đã được duyệt · Đồng bộ trực tiếp với điểm XP và Streak.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="relative">
+                    <label htmlFor="teacher-roster-class" className="sr-only">
+                      Lọc theo lớp khối 7
+                    </label>
+                    <select
+                      id="teacher-roster-class"
+                      value={rosterClassFilter}
+                      onChange={(e) => setRosterClassFilter(e.target.value)}
+                      className="min-h-[44px] appearance-none pl-4 pr-10 rounded-xl border border-sky-200 bg-white text-sm font-semibold text-slate-800"
+                    >
+                      <option value="Tất cả khối 7">Tất cả khối 7</option>
+                      {GRADE_7_CLASSES.map((cls) => (
+                        <option key={cls} value={cls}>
+                          {cls}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown
+                      className="h-4 w-4 text-slate-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                      aria-hidden="true"
+                    />
+                  </div>
+
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setActiveTab('leaderboard')}
+                  >
+                    <Trophy className="h-4 w-4 text-amber-500" aria-hidden="true" />
+                    <span>Xem Bảng xếp hạng</span>
+                  </Button>
+                </div>
               </div>
 
               <Card padding="none" className="overflow-hidden">
@@ -761,62 +848,98 @@ export function TeacherDashboard() {
                         <th className="py-4 px-6">Học sinh</th>
                         <th className="py-4 px-4">Lớp</th>
                         <th className="py-4 px-4">Bài đã học</th>
-                        <th className="py-4 px-4">Điểm rèn luyện</th>
+                        <th className="py-4 px-4">Điểm XP</th>
+                        <th className="py-4 px-4">Streak</th>
                         <th className="py-4 px-4">Điểm TB</th>
                         <th className="py-4 px-4">Đánh giá</th>
                         <th className="py-4 px-6">Hoạt động</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-sky-100 text-[15px]">
-                      {classRoster.map((student) => {
-                        const completedValid = student.completedLessonIds.filter(
-                          (id) => allLessonIds.includes(id),
-                        ).length;
-                        const status = classifyStudentPerformance(
-                          student.averageScore10,
-                        );
-                        const statusColor =
-                          status.tone === 'good'
-                            ? 'text-emerald-700'
-                            : status.tone === 'ok'
-                              ? 'text-sky-700'
-                              : status.tone === 'support'
-                                ? 'text-orange-700'
-                                : 'text-slate-500';
+                      {filteredRoster.length === 0 ? (
+                        <tr>
+                          <td
+                            colSpan={8}
+                            className="py-8 px-6 text-center text-slate-500"
+                          >
+                            Chưa có học sinh đã duyệt trong lớp này.
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredRoster.map((student) => {
+                          const completedValid = student.completedLessonIds.filter(
+                            (id) => allLessonIds.includes(id),
+                          ).length;
+                          const status = classifyStudentPerformance(
+                            student.averageScore10,
+                          );
+                          const statusColor =
+                            status.tone === 'good'
+                              ? 'text-emerald-700'
+                              : status.tone === 'ok'
+                                ? 'text-sky-700'
+                                : status.tone === 'support'
+                                  ? 'text-orange-700'
+                                  : 'text-slate-500';
 
-                        return (
-                          <tr key={student.id} className="hover:bg-sky-50/40">
-                            <td className="py-4 px-6 font-semibold text-slate-900">
-                              {student.fullName}
-                            </td>
-                            <td className="py-4 px-4 text-slate-600">
-                              {student.className}
-                            </td>
-                            <td className="py-4 px-4 font-mono tabular-nums text-slate-800">
-                              {completedValid} / {allLessonIds.length}
-                            </td>
-                            <td className="py-4 px-4 font-mono tabular-nums font-bold text-orange-600">
-                              {student.trainingPoints ?? 0} điểm
-                            </td>
-                            <td className="py-4 px-4 font-mono tabular-nums font-semibold text-slate-900">
-                              {student.averageScore10 !== null
-                                ? student.averageScore10.toFixed(1)
-                                : '—'}
-                            </td>
-                            <td className={`py-4 px-4 font-semibold ${statusColor}`}>
-                              {status.label}
-                            </td>
-                            <td className="py-4 px-6 text-slate-600">
-                              {student.lastActive}
-                            </td>
-                          </tr>
-                        );
-                      })}
+                          return (
+                            <tr key={student.id} className="hover:bg-sky-50/40">
+                              <td className="py-4 px-6">
+                                <div className="flex items-center gap-3">
+                                  <StudentAvatar
+                                    name={student.fullName}
+                                    initials={student.avatarInitials ?? 'HS'}
+                                    avatarUrl={student.avatarUrl}
+                                    size="sm"
+                                  />
+                                  <span className="font-semibold text-slate-900">
+                                    {student.fullName}
+                                  </span>
+                                </div>
+                              </td>
+                              <td className="py-4 px-4 text-slate-600 font-medium">
+                                {student.className}
+                              </td>
+                              <td className="py-4 px-4 font-mono tabular-nums text-slate-800">
+                                {completedValid} / {allLessonIds.length}
+                              </td>
+                              <td className="py-4 px-4 font-mono tabular-nums font-bold text-orange-600">
+                                {student.trainingPoints ?? 0} XP
+                              </td>
+                              <td className="py-4 px-4 font-mono tabular-nums font-semibold text-emerald-700">
+                                <span className="inline-flex items-center gap-1">
+                                  <Flame
+                                    className="h-4 w-4 text-orange-500"
+                                    aria-hidden="true"
+                                  />
+                                  {student.streak ?? 0} ngày
+                                </span>
+                              </td>
+                              <td className="py-4 px-4 font-mono tabular-nums font-semibold text-slate-900">
+                                {student.averageScore10 !== null
+                                  ? student.averageScore10.toFixed(1)
+                                  : '—'}
+                              </td>
+                              <td className={`py-4 px-4 font-semibold ${statusColor}`}>
+                                {status.label}
+                              </td>
+                              <td className="py-4 px-6 text-slate-600">
+                                {student.lastActive}
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
                     </tbody>
                   </table>
                 </div>
               </Card>
             </section>
+          )}
+
+          {/* TAB 6: GRADE 7 LEADERBOARD (TEACHER QUICK VIEW) */}
+          {activeTab === 'leaderboard' && (
+            <Grade7Leaderboard viewerRole="teacher" />
           )}
         </main>
       </div>
@@ -1169,17 +1292,13 @@ export function TeacherDashboard() {
               >
                 Khối lớp
               </label>
-              <select
+              <input
                 id="new-lesson-grade"
-                value={lessonGrade}
-                onChange={(e) => setLessonGrade(Number(e.target.value) as GradeLevel)}
-                className="w-full min-h-[46px] px-3.5 rounded-xl border border-sky-200 text-base bg-white"
-              >
-                <option value={6}>Lớp 6</option>
-                <option value={7}>Lớp 7</option>
-                <option value={8}>Lớp 8</option>
-                <option value={9}>Lớp 9</option>
-              </select>
+                type="text"
+                value="Khối 7"
+                readOnly
+                className="w-full min-h-[46px] px-3.5 rounded-xl border border-sky-200 text-base bg-sky-50/70 text-slate-700 font-semibold"
+              />
             </div>
             <div>
               <label
@@ -1468,17 +1587,13 @@ export function TeacherDashboard() {
               >
                 Khối lớp
               </label>
-              <select
+              <input
                 id="new-quiz-grade"
-                value={quizGrade}
-                onChange={(e) => setQuizGrade(Number(e.target.value) as GradeLevel)}
-                className="w-full min-h-[46px] px-3.5 rounded-xl border border-sky-200 text-base bg-white"
-              >
-                <option value={6}>Lớp 6</option>
-                <option value={7}>Lớp 7</option>
-                <option value={8}>Lớp 8</option>
-                <option value={9}>Lớp 9</option>
-              </select>
+                type="text"
+                value="Khối 7"
+                readOnly
+                className="w-full min-h-[46px] px-3.5 rounded-xl border border-sky-200 text-base bg-sky-50/70 text-slate-700 font-semibold"
+              />
             </div>
             <div>
               <label
@@ -1595,6 +1710,11 @@ export function TeacherDashboard() {
           </div>
         </form>
       </Modal>
+
+      <TeacherPasswordModal
+        isOpen={passwordModalOpen}
+        onClose={() => setPasswordModalOpen(false)}
+      />
     </div>
   );
 }

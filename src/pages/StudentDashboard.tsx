@@ -3,13 +3,17 @@ import {
   Bell,
   BookOpen,
   CheckCircle2,
-  ChevronDown,
   ClipboardCheck,
+  Flame,
   PlayCircle,
   Search,
+  Trophy,
 } from 'lucide-react';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
+import { DailyQuizCard } from '../components/DailyQuizCard';
+import { DailyQuizModal } from '../components/DailyQuizModal';
+import { Grade7Leaderboard } from '../components/Grade7Leaderboard';
 import { LessonDetail } from '../components/LessonDetail.jsx';
 import { Modal } from '../components/Modal';
 import { Navbar, type NavItem } from '../components/Navbar';
@@ -24,7 +28,7 @@ import { Sidebar, type SidebarItem } from '../components/Sidebar';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import { CHAPTER7_META } from '../data/chapter7Data.js';
-import type { GradeLevel, Lesson, Quiz, QuizSubmission, SubjectArea } from '../types/lms';
+import type { Lesson, Quiz, QuizSubmission, SubjectArea } from '../types/lms';
 import {
   calculateCompletionRate,
   filterChapter7Lessons,
@@ -32,7 +36,7 @@ import {
   type Chapter7ReviewGrading,
 } from '../utils/lmsLogic';
 
-type StudentTab = 'lessons' | 'quizzes' | 'announcements';
+type StudentTab = 'lessons' | 'quizzes' | 'leaderboard' | 'announcements';
 type LessonLibraryView = 'chapter7' | 'general';
 
 const CHAPTER7_CATEGORIES = [
@@ -51,14 +55,6 @@ const SUBJECT_FILTERS: Array<SubjectArea | 'Tất cả'> = [
   'Vật lí',
 ];
 
-const GRADE_OPTIONS: Array<{ value: GradeLevel | 'Tất cả'; label: string }> = [
-  { value: 'Tất cả', label: 'Tất cả khối lớp' },
-  { value: 6, label: 'Lớp 6' },
-  { value: 7, label: 'Lớp 7' },
-  { value: 8, label: 'Lớp 8' },
-  { value: 9, label: 'Lớp 9' },
-];
-
 export function StudentDashboard() {
   const { user } = useAuth();
   const {
@@ -67,9 +63,13 @@ export function StudentDashboard() {
     quizzes,
     announcements,
     submissions,
+    todayDailyQuestions,
     getCompletedLessonIds,
     getTrainingPoints,
+    getStudentStreak,
+    getDailyQuizCompletion,
     getChapter7Attempt,
+    completeDailyQuiz,
     toggleLessonCompleted,
     recordChapter7Review,
     submitQuiz,
@@ -79,6 +79,9 @@ export function StudentDashboard() {
   const [libraryView, setLibraryView] = useState<LessonLibraryView>('chapter7');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  // Daily Quiz modal
+  const [dailyModalOpen, setDailyModalOpen] = useState(false);
+
   // Selected Chapter 7 lesson for 4-tab LessonDetail view
   const [activeChapter7Id, setActiveChapter7Id] = useState<string | null>(null);
 
@@ -86,9 +89,8 @@ export function StudentDashboard() {
   const [ch7Category, setCh7Category] = useState('Tất cả');
   const [ch7Search, setCh7Search] = useState('');
 
-  // General Lessons Filters
+  // General Grade 7 Lessons Filters
   const [selectedSubject, setSelectedSubject] = useState<SubjectArea | 'Tất cả'>('Tất cả');
-  const [selectedGrade, setSelectedGrade] = useState<GradeLevel | 'Tất cả'>('Tất cả');
   const [searchQuery, setSearchQuery] = useState('');
 
   // Active modals for general lessons & quizzes
@@ -96,12 +98,16 @@ export function StudentDashboard() {
   const [activeQuiz, setActiveQuiz] = useState<Quiz | null>(null);
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number>>({});
   const [quizError, setQuizError] = useState<string | null>(null);
-  const [latestSubmission, setLatestSubmission] = useState<QuizSubmission | null>(null);
+  const [latestSubmission, setLatestSubmission] = useState<
+    (QuizSubmission & { earnedXp?: number }) | null
+  >(null);
 
   if (!user) return null;
 
   const completedLessonIds = getCompletedLessonIds(user.id);
-  const trainingPoints = getTrainingPoints(user.id);
+  const totalXp = getTrainingPoints(user.id);
+  const currentStreak = getStudentStreak(user.id);
+  const todayDailyCompletion = getDailyQuizCompletion(user.id);
 
   const chapter7Ids = useMemo(
     () => chapter7Lessons.map((l) => l.id),
@@ -139,22 +145,23 @@ export function StudentDashboard() {
     () =>
       filterLessons(lessons, {
         subject: selectedSubject,
-        grade: selectedGrade,
+        grade: 7,
         search: searchQuery,
       }),
-    [lessons, selectedSubject, selectedGrade, searchQuery],
+    [lessons, selectedSubject, searchQuery],
   );
 
   const navItems: NavItem[] = [
     { id: 'lessons', label: 'Kho bài giảng' },
     { id: 'quizzes', label: 'Bài kiểm tra' },
+    { id: 'leaderboard', label: 'Bảng xếp hạng' },
     { id: 'announcements', label: 'Thông báo' },
   ];
 
   const sidebarItems: SidebarItem[] = [
     {
       id: 'lessons',
-      label: 'Kho bài giảng KHTN',
+      label: 'Kho bài giảng KHTN 7',
       icon: <BookOpen className="h-5 w-5" />,
       count: chapter7Lessons.length + lessons.length,
     },
@@ -163,6 +170,11 @@ export function StudentDashboard() {
       label: 'Bài kiểm tra nhanh',
       icon: <ClipboardCheck className="h-5 w-5" />,
       count: quizzes.length,
+    },
+    {
+      id: 'leaderboard',
+      label: 'Bảng xếp hạng khối 7',
+      icon: <Trophy className="h-5 w-5" />,
     },
     {
       id: 'announcements',
@@ -246,7 +258,7 @@ export function StudentDashboard() {
         />
 
         <main className="flex-1 min-w-0 space-y-8">
-          {/* Welcome & Student Profile Summary (always visible so training points update live) */}
+          {/* Welcome & Student Profile Summary (XP & Streak sync live) */}
           <Card padding="lg">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
               <div className="space-y-1.5 max-w-2xl">
@@ -258,7 +270,7 @@ export function StudentDashboard() {
                 </h1>
               </div>
 
-              <div className="grid grid-cols-3 gap-6 sm:gap-8 shrink-0 pt-4 md:pt-0 border-t md:border-t-0 border-sky-100">
+              <div className="grid grid-cols-3 gap-5 sm:gap-8 shrink-0 pt-4 md:pt-0 border-t md:border-t-0 border-sky-100">
                 <div>
                   <p className="text-xs font-medium text-slate-500">Chương VII</p>
                   <p
@@ -269,27 +281,37 @@ export function StudentDashboard() {
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs font-medium text-slate-500">Điểm rèn luyện</p>
+                  <p className="text-xs font-medium text-slate-500">Điểm XP</p>
                   <p
                     className="mt-1 text-2xl font-bold font-mono tabular-nums text-orange-600"
                     data-testid="student-training-points"
                   >
-                    {trainingPoints}
+                    {totalXp}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs font-medium text-slate-500">Tiến độ</p>
+                  <p className="text-xs font-medium text-slate-500">Chuỗi Streak</p>
                   <p
-                    className="mt-1 text-2xl font-bold font-mono tabular-nums text-emerald-700"
-                    data-testid="student-completion-rate"
+                    className="mt-1 text-2xl font-bold font-mono tabular-nums text-emerald-700 flex items-center gap-1"
+                    data-testid="student-streak-count"
                   >
-                    {chapter7CompletionRate}%
+                    <Flame className="h-5 w-5 text-orange-500 shrink-0" aria-hidden="true" />
+                    <span>{currentStreak}</span>
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="mt-5">
+            <div className="mt-5 space-y-1.5">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-600">
+                <span>Tiến độ Chương VII</span>
+                <span
+                  className="font-mono tabular-nums font-semibold text-sky-800"
+                  data-testid="student-completion-rate"
+                >
+                  {chapter7CompletionRate}%
+                </span>
+              </div>
               <div
                 className="h-3 w-full rounded-full bg-sky-100 overflow-hidden"
                 role="progressbar"
@@ -305,6 +327,16 @@ export function StudentDashboard() {
               </div>
             </div>
           </Card>
+
+          {/* DAILY QUIZ PROMINENT CARD (always accessible on primary learning view) */}
+          {activeTab === 'lessons' && !activeChapter7Lesson && (
+            <DailyQuizCard
+              completion={todayDailyCompletion}
+              currentStreak={currentStreak}
+              questionCount={todayDailyQuestions.length}
+              onStartQuiz={() => setDailyModalOpen(true)}
+            />
+          )}
 
           {/* TAB 1: KHO BÀI GIẢNG */}
           {activeTab === 'lessons' &&
@@ -345,12 +377,12 @@ export function StudentDashboard() {
                     >
                       {libraryView === 'chapter7'
                         ? `${CHAPTER7_META.chapterCode}: ${CHAPTER7_META.chapterTitle}`
-                        : 'Bài giảng KHTN mở rộng'}
+                        : 'Chuyên đề KHTN 7 mở rộng'}
                     </h2>
                     <p className="text-base text-slate-600">
                       {libraryView === 'chapter7'
                         ? `${CHAPTER7_META.lessonRange} · Đủ video bài giảng, sơ đồ thí nghiệm và 5 câu ôn tập mỗi bài.`
-                        : 'Các chuyên đề bổ trợ Vật lí, Hóa học và Sinh học THCS.'}
+                        : 'Các chuyên đề Vật lí, Hóa học và Sinh học dành riêng cho khối 7.'}
                     </p>
                   </div>
 
@@ -522,7 +554,7 @@ export function StudentDashboard() {
                                     <>
                                       Ôn tập:{' '}
                                       <span className="font-mono font-bold tabular-nums text-emerald-700">
-                                        {attempt.bestCorrectCount}/{attempt.totalQuestions} câu (+{attempt.earnedPoints}đ)
+                                        {attempt.bestCorrectCount}/{attempt.totalQuestions} câu (+{attempt.earnedPoints} XP)
                                       </span>
                                     </>
                                   ) : (
@@ -551,7 +583,7 @@ export function StudentDashboard() {
                   </div>
                 )}
 
-                {/* VIEW B: GENERAL LESSONS */}
+                {/* VIEW B: GENERAL GRADE 7 LESSONS */}
                 {libraryView === 'general' && (
                   <div className="space-y-6">
                     <div className="flex flex-col gap-3">
@@ -580,50 +612,22 @@ export function StudentDashboard() {
                         })}
                       </div>
 
-                      <div className="flex flex-col sm:flex-row gap-3">
-                        <div className="relative flex-1">
-                          <Search
-                            className="h-5 w-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                            aria-hidden="true"
-                          />
-                          <label htmlFor="lesson-search" className="sr-only">
-                            Tìm kiếm bài giảng mở rộng
-                          </label>
-                          <input
-                            id="lesson-search"
-                            type="search"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder="Tìm theo tên bài học, ví dụ: Tế bào, Nguyên tử, Ánh sáng..."
-                            className="w-full min-h-[46px] pl-11 pr-4 rounded-xl border border-sky-200 bg-white text-base text-slate-900 placeholder:text-slate-400 focus:border-sky-500"
-                          />
-                        </div>
-                        <div className="relative sm:w-52">
-                          <label htmlFor="lesson-grade-filter" className="sr-only">
-                            Lọc theo khối lớp
-                          </label>
-                          <select
-                            id="lesson-grade-filter"
-                            value={selectedGrade}
-                            onChange={(e) => {
-                              const raw = e.target.value;
-                              setSelectedGrade(
-                                raw === 'Tất cả' ? 'Tất cả' : (Number(raw) as GradeLevel),
-                              );
-                            }}
-                            className="w-full min-h-[46px] appearance-none pl-4 pr-10 rounded-xl border border-sky-200 bg-white text-base text-slate-800 focus:border-sky-500"
-                          >
-                            {GRADE_OPTIONS.map((opt) => (
-                              <option key={String(opt.value)} value={opt.value}>
-                                {opt.label}
-                              </option>
-                            ))}
-                          </select>
-                          <ChevronDown
-                            className="h-4 w-4 text-slate-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                            aria-hidden="true"
-                          />
-                        </div>
+                      <div className="relative">
+                        <Search
+                          className="h-5 w-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                          aria-hidden="true"
+                        />
+                        <label htmlFor="lesson-search" className="sr-only">
+                          Tìm kiếm bài giảng KHTN 7
+                        </label>
+                        <input
+                          id="lesson-search"
+                          type="search"
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          placeholder="Tìm theo tên bài học lớp 7: Nguyên tử, Ánh sáng, Tốc độ, Nam châm..."
+                          className="w-full min-h-[46px] pl-11 pr-4 rounded-xl border border-sky-200 bg-white text-base text-slate-900 placeholder:text-slate-400 focus:border-sky-500"
+                        />
                       </div>
                     </div>
 
@@ -643,11 +647,10 @@ export function StudentDashboard() {
                             variant="secondary"
                             onClick={() => {
                               setSelectedSubject('Tất cả');
-                              setSelectedGrade('Tất cả');
                               setSearchQuery('');
                             }}
                           >
-                            Xem tất cả bài giảng
+                            Xem tất cả bài giảng KHTN 7
                           </Button>
                         </div>
                       </Card>
@@ -677,22 +680,19 @@ export function StudentDashboard() {
                                       {lesson.subject}
                                     </span>
                                     <span aria-hidden="true">·</span>
-                                    <span>Lớp {lesson.grade}</span>
+                                    <span>Khối 7</span>
                                     <span aria-hidden="true">·</span>
                                     <span className="font-mono tabular-nums">
                                       {lesson.durationMinutes} phút
                                     </span>
                                     {isCompleted && (
-                                      <>
-                                        <span aria-hidden="true">·</span>
-                                        <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
-                                          <CheckCircle2
-                                            className="h-4 w-4"
-                                            aria-hidden="true"
-                                          />
-                                          Đã học
-                                        </span>
-                                      </>
+                                      <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 ml-1">
+                                        <CheckCircle2
+                                          className="h-4 w-4"
+                                          aria-hidden="true"
+                                        />
+                                        Đã học
+                                      </span>
                                     )}
                                   </div>
 
@@ -733,10 +733,10 @@ export function StudentDashboard() {
                   id="heading-quizzes"
                   className="text-2xl font-bold text-slate-900"
                 >
-                  Bài kiểm tra trắc nghiệm nhanh
+                  Bài kiểm tra trắc nghiệm KHTN 7
                 </h2>
                 <p className="text-base text-slate-600">
-                  Mỗi bài gồm các câu hỏi ngắn gọn kèm giải thích chi tiết ngay sau khi nộp bài.
+                  Mỗi câu trả lời đúng giúp em tích lũy thêm +10 XP và cập nhật ngay lên Bảng xếp hạng khối 7.
                 </p>
               </div>
 
@@ -760,7 +760,7 @@ export function StudentDashboard() {
                               {quiz.subject}
                             </span>
                             <span aria-hidden="true">·</span>
-                            <span>Lớp {quiz.grade}</span>
+                            <span>Khối 7</span>
                             <span aria-hidden="true">·</span>
                             <span className="font-mono tabular-nums">
                               {quiz.questions.length} câu
@@ -804,7 +804,16 @@ export function StudentDashboard() {
             </section>
           )}
 
-          {/* TAB 3: ANNOUNCEMENTS */}
+          {/* TAB 3: GRADE 7 LEADERBOARD */}
+          {activeTab === 'leaderboard' && (
+            <Grade7Leaderboard
+              viewerRole="student"
+              currentUserId={user.id}
+              currentClassName={user.className}
+            />
+          )}
+
+          {/* TAB 4: ANNOUNCEMENTS */}
           {activeTab === 'announcements' && (
             <section
               aria-labelledby="heading-announcements"
@@ -818,7 +827,7 @@ export function StudentDashboard() {
                   Thông báo từ giáo viên
                 </h2>
                 <p className="text-base text-slate-600">
-                  Cập nhật lịch thực hành phòng thí nghiệm và lịch ôn tập môn KHTN.
+                  Cập nhật lịch thực hành phòng thí nghiệm và lịch ôn tập môn KHTN 7.
                 </p>
               </div>
 
@@ -862,6 +871,19 @@ export function StudentDashboard() {
         </main>
       </div>
 
+      {/* DAILY QUIZ MODAL */}
+      <DailyQuizModal
+        isOpen={dailyModalOpen}
+        onClose={() => setDailyModalOpen(false)}
+        questions={todayDailyQuestions}
+        existingCompletion={todayDailyCompletion}
+        currentStreak={currentStreak}
+        onComplete={(answers) =>
+          completeDailyQuiz(user.id, answers, user.fullName, user.className)
+        }
+        onOpenLeaderboard={() => setActiveTab('leaderboard')}
+      />
+
       {/* GENERAL LESSON READER MODAL */}
       <Modal
         isOpen={Boolean(readingLesson)}
@@ -869,7 +891,7 @@ export function StudentDashboard() {
         title={readingLesson?.title ?? ''}
         subtitle={
           readingLesson
-            ? `${readingLesson.subject} · Lớp ${readingLesson.grade} · ${readingLesson.durationMinutes} phút · ${readingLesson.authorName}`
+            ? `${readingLesson.subject} · Khối 7 · ${readingLesson.durationMinutes} phút · ${readingLesson.authorName}`
             : undefined
         }
         size="xl"
@@ -960,7 +982,7 @@ export function StudentDashboard() {
         title={activeQuiz?.title ?? ''}
         subtitle={
           activeQuiz
-            ? `${activeQuiz.subject} · Lớp ${activeQuiz.grade} · ${activeQuiz.questions.length} câu hỏi`
+            ? `${activeQuiz.subject} · Khối 7 · ${activeQuiz.questions.length} câu hỏi`
             : undefined
         }
         size="xl"
@@ -1010,10 +1032,17 @@ export function StudentDashboard() {
                       {latestSubmission.score10.toFixed(1)} / 10 điểm
                     </p>
                   </div>
-                  <p className="text-base font-semibold text-slate-800">
-                    Đúng {latestSubmission.correctCount}/{latestSubmission.totalQuestions} câu ·{' '}
-                    {latestSubmission.passed ? 'Đạt yêu cầu' : 'Cần ôn tập thêm'}
-                  </p>
+                  <div className="text-right space-y-1">
+                    <p className="text-base font-semibold text-slate-800">
+                      Đúng {latestSubmission.correctCount}/{latestSubmission.totalQuestions} câu ·{' '}
+                      {latestSubmission.passed ? 'Đạt yêu cầu' : 'Cần ôn tập thêm'}
+                    </p>
+                    {(latestSubmission.earnedXp ?? 0) > 0 && (
+                      <p className="text-sm font-bold font-mono tabular-nums text-orange-700">
+                        +{latestSubmission.earnedXp} XP đã cộng vào Bảng xếp hạng
+                      </p>
+                    )}
+                  </div>
                 </div>
               </div>
             )}
@@ -1021,7 +1050,7 @@ export function StudentDashboard() {
             {quizError && (
               <div
                 role="alert"
-                className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm font-medium text-rose-700"
+                className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-base text-rose-800"
               >
                 {quizError}
               </div>
@@ -1038,61 +1067,66 @@ export function StudentDashboard() {
                     className="space-y-3 pb-6 border-b border-sky-100 last:border-b-0 last:pb-0"
                   >
                     <legend className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
-                      Câu {qIndex + 1}. {question.prompt}
+                      Câu {qIndex + 1}
+                      {question.difficulty ? ` (${question.difficulty})` : ''}:{' '}
+                      {question.prompt}
                     </legend>
-                    <div className="grid grid-cols-1 gap-2.5">
-                      {question.options.map((option, optIdx) => {
-                        const isSelected = chosen === optIdx;
-                        const isCorrect = question.correctIndex === optIdx;
 
-                        let optionClasses =
-                          'border-sky-200 bg-white text-slate-800 hover:bg-sky-50';
+                    <div className="space-y-2.5 pt-1">
+                      {question.options.map((opt, optIndex) => {
+                        const isSelected = chosen === optIndex;
+                        const isCorrect = optIndex === question.correctIndex;
+
+                        let stateClasses =
+                          'border-sky-200 bg-white hover:bg-sky-50 text-slate-800';
                         if (isSubmitted) {
                           if (isCorrect) {
-                            optionClasses =
+                            stateClasses =
                               'border-emerald-400 bg-emerald-50 text-emerald-950 font-semibold';
                           } else if (isSelected && !isCorrect) {
-                            optionClasses =
-                              'border-rose-400 bg-rose-50 text-rose-950';
+                            stateClasses =
+                              'border-rose-400 bg-rose-50 text-rose-950 font-semibold';
                           } else {
-                            optionClasses =
-                              'border-slate-200 bg-slate-50/70 text-slate-500';
+                            stateClasses = 'border-slate-200 bg-slate-50 text-slate-500';
                           }
                         } else if (isSelected) {
-                          optionClasses =
+                          stateClasses =
                             'border-sky-600 bg-sky-50 text-sky-950 font-semibold';
                         }
 
                         return (
                           <label
-                            key={optIdx}
-                            className={`min-h-[48px] px-4 py-3 rounded-xl border flex items-center gap-3 cursor-pointer transition-colors ${optionClasses}`}
+                            key={optIndex}
+                            className={`flex items-start gap-3 p-3.5 rounded-xl border text-base cursor-pointer transition-colors ${stateClasses}`}
                           >
                             <input
                               type="radio"
-                              name={question.id}
+                              name={`quiz-q-${question.id}`}
+                              value={optIndex}
                               checked={isSelected}
                               disabled={isSubmitted}
                               onChange={() =>
                                 setSelectedAnswers((prev) => ({
                                   ...prev,
-                                  [question.id]: optIdx,
+                                  [question.id]: optIndex,
                                 }))
                               }
-                              className="h-4 w-4 accent-sky-600 shrink-0"
+                              className="mt-1 h-4 w-4 text-sky-600 border-sky-300"
                             />
-                            <span className="text-base">{option}</span>
+                            <span>
+                              <span className="font-mono font-bold mr-1.5">
+                                {String.fromCharCode(65 + optIndex)}.
+                              </span>
+                              {opt}
+                            </span>
                           </label>
                         );
                       })}
                     </div>
 
                     {isSubmitted && (
-                      <p className="text-sm text-slate-700 bg-sky-50/80 rounded-xl px-4 py-3">
-                        <span className="font-semibold text-sky-900">
-                          Giải thích:{' '}
-                        </span>
-                        {question.explanation}
+                      <p className="text-[15px] text-slate-700 bg-sky-50/70 border border-sky-100 rounded-xl px-4 py-3 leading-relaxed">
+                        <strong>Giải thích:</strong> {question.explanation}
                       </p>
                     )}
                   </fieldset>

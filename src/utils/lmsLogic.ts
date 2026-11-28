@@ -138,7 +138,7 @@ export function getInitials(fullName: string): string {
 
 export function validateAuthInput(
   input: {
-    email: string;
+    username: string;
     password: string;
     fullName?: string;
     className?: string;
@@ -148,11 +148,12 @@ export function validateAuthInput(
 ): ValidationResult {
   const errors: Record<string, string> = {};
 
-  const email = input.email.trim();
-  if (!email) {
-    errors.email = 'Vui lòng nhập địa chỉ email.';
-  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    errors.email = 'Địa chỉ email chưa đúng định dạng.';
+  const username = input.username.trim();
+  if (!username) {
+    errors.username = 'Vui lòng nhập tên đăng nhập.';
+  } else if (mode === 'register' && !/^[a-zA-Z0-9._-]{4,24}$/.test(username)) {
+    errors.username =
+      'Tên đăng nhập dài 4–24 ký tự, chỉ gồm chữ cái không dấu, số, dấu chấm hoặc gạch dưới.';
   }
 
   if (!input.password || input.password.trim().length < 6) {
@@ -163,9 +164,66 @@ export function validateAuthInput(
     if (!input.fullName || input.fullName.trim().length < 2) {
       errors.fullName = 'Vui lòng nhập họ và tên đầy đủ.';
     }
-    if (!input.className || input.className.trim().length < 2) {
-      errors.className = 'Vui lòng nhập tên lớp học (ví dụ: 7A).';
+    if (!input.className || !/^(lớp\s*)?7[a-z0-9]{1,3}$/i.test(input.className.trim())) {
+      errors.className = 'Vui lòng chọn một lớp thuộc khối 7 (ví dụ: Lớp 7A).';
     }
+  }
+
+  return { valid: Object.keys(errors).length === 0, errors };
+}
+
+const RESERVED_ADMIN_USERNAMES = new Set([
+  'admin',
+  'administrator',
+  'teacher',
+  'giaovien',
+  'quanly',
+  'gv_khtn7',
+]);
+
+/**
+ * Kiểm tra tên đăng nhập có trùng với tài khoản Quản lý/Giáo viên duy nhất hoặc từ khóa quản trị bị chặn không.
+ */
+export function isReservedAdminUsername(
+  candidateUsername: string,
+  configuredAdminUsername: string,
+): boolean {
+  const normalized = candidateUsername.trim().toLowerCase();
+  const normalizedAdmin = configuredAdminUsername.trim().toLowerCase();
+  if (!normalized) return false;
+  if (normalized === normalizedAdmin) return true;
+  if (RESERVED_ADMIN_USERNAMES.has(normalized)) return true;
+  if (normalized.includes('giaovien')) return true;
+  return false;
+}
+
+/**
+ * Kiểm tra hợp lệ khi Quản lý (Giáo viên) tự đổi mật khẩu trên Trang Quản lý.
+ */
+export function validateAdminPasswordChange(input: {
+  currentPassword: string;
+  expectedCurrentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}): ValidationResult {
+  const errors: Record<string, string> = {};
+
+  if (!input.currentPassword) {
+    errors.currentPassword = 'Vui lòng nhập mật khẩu hiện tại.';
+  } else if (input.currentPassword !== input.expectedCurrentPassword) {
+    errors.currentPassword = 'Mật khẩu hiện tại chưa chính xác.';
+  }
+
+  if (!input.newPassword || input.newPassword.trim().length < 6) {
+    errors.newPassword = 'Mật khẩu mới cần có ít nhất 6 ký tự.';
+  } else if (input.newPassword === input.expectedCurrentPassword) {
+    errors.newPassword = 'Mật khẩu mới phải khác mật khẩu hiện tại.';
+  }
+
+  if (!input.confirmPassword) {
+    errors.confirmPassword = 'Vui lòng nhập lại mật khẩu mới để xác nhận.';
+  } else if (input.confirmPassword !== input.newPassword) {
+    errors.confirmPassword = 'Xác nhận mật khẩu mới chưa khớp.';
   }
 
   return { valid: Object.keys(errors).length === 0, errors };

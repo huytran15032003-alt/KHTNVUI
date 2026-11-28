@@ -1,17 +1,32 @@
 export type UserRole = 'student' | 'teacher';
 
+export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
+
 export type SubjectArea = 'Sinh học' | 'Hóa học' | 'Vật lí';
 
-export type GradeLevel = 6 | 7 | 8 | 9;
+export type GradeLevel = 7;
+
+export type AvatarPresetId =
+  | 'preset:leaf'
+  | 'preset:atom'
+  | 'preset:microscope'
+  | 'preset:flask'
+  | 'preset:planet'
+  | 'preset:compass';
 
 export interface User {
   id: string;
+  username: string;
   fullName: string;
-  email: string;
+  email?: string;
   password?: string;
   role: UserRole;
   className: string;
   avatarInitials: string;
+  /** Có thể là preset ID ("preset:leaf") hoặc chuỗi data URL ảnh tải lên */
+  avatarUrl?: string;
+  approvalStatus: ApprovalStatus;
+  registeredAt: string;
 }
 
 export interface Lesson {
@@ -29,12 +44,26 @@ export interface Lesson {
   updatedAt: string;
 }
 
+export type CognitiveLevel =
+  | 'Nhận biết'
+  | 'Thông hiểu'
+  | 'Vận dụng'
+  | 'Vận dụng cao';
+
+export type NaturalScienceStrand =
+  | 'Chất và sự biến đổi của chất'
+  | 'Năng lượng và sự biến đổi'
+  | 'Vật sống'
+  | 'Trái Đất và bầu trời';
+
 export interface QuizQuestion {
   id: string;
   prompt: string;
   options: string[];
   correctIndex: number;
   explanation: string;
+  difficulty?: CognitiveLevel;
+  strand?: NaturalScienceStrand;
 }
 
 export interface Quiz {
@@ -77,10 +106,55 @@ export interface StudentRecord {
   id: string;
   fullName: string;
   className: string;
+  avatarInitials?: string;
+  avatarUrl?: string;
   completedLessonIds: string[];
   averageScore10: number | null;
-  trainingPoints?: number;
+  /** Tổng điểm XP (từ bài tập + ôn tập Chương VII + Daily Quiz) */
+  trainingPoints: number;
+  /** Chuỗi ngày học liên tiếp */
+  streak: number;
+  /** Ngày gần nhất cộng Streak (YYYY-MM-DD) */
+  lastStreakDate?: string;
   lastActive: string;
+}
+
+export interface DailyQuizQuestion {
+  id: string;
+  sourceTitle: string;
+  topic: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+export interface DailyQuizCompletion {
+  dateKey: string;
+  correctCount: number;
+  totalQuestions: number;
+  earnedXp: number;
+  streakAfter: number;
+  completedAt: string;
+  selectedAnswers: Record<string, number>;
+}
+
+export type LeaderboardScope = 'all-grade-7' | 'my-class';
+export type LeaderboardMetric = 'xp' | 'streak';
+
+export interface LeaderboardEntry {
+  rank: number;
+  studentId: string;
+  fullName: string;
+  username: string;
+  className: string;
+  avatarInitials: string;
+  avatarUrl?: string;
+  xp: number;
+  streak: number;
+  completedLessonsCount: number;
+  averageScore10: number | null;
+  isCurrentUser: boolean;
 }
 
 export interface Chapter7SummaryPoint {

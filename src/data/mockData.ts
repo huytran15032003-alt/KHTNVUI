@@ -1,3 +1,5 @@
+import { SYSTEM_TEACHER_CONFIG } from '../config/teacherConfig';
+import { GRADE7_QUESTION_BANK_QUIZZES } from './questionBankGrade7';
 import type {
   Announcement,
   Lesson,
@@ -14,48 +16,169 @@ export const ILLUSTRATION_ASSETS = {
   physics: '/src/assets/images/lesson_physics_optics_1795845406802.jpg',
 } as const;
 
-export const INITIAL_USERS: User[] = [
+export const SYSTEM_TEACHER_USER: User = {
+  id: SYSTEM_TEACHER_CONFIG.id,
+  username: SYSTEM_TEACHER_CONFIG.username,
+  fullName: SYSTEM_TEACHER_CONFIG.fullName,
+  email: SYSTEM_TEACHER_CONFIG.email,
+  password: SYSTEM_TEACHER_CONFIG.password,
+  role: 'teacher',
+  className: SYSTEM_TEACHER_CONFIG.className,
+  avatarInitials: SYSTEM_TEACHER_CONFIG.avatarInitials,
+  avatarUrl: 'preset:microscope',
+  approvalStatus: 'approved',
+  registeredAt: '2026-09-01',
+};
+
+/**
+ * Danh sách học sinh khối 7 trong hệ thống (gồm các tài khoản đã duyệt và tài khoản mới đăng ký chờ duyệt).
+ */
+export const INITIAL_STUDENT_USERS: User[] = [
   {
     id: 'student-1',
+    username: 'minhkhoa7a',
     fullName: 'Nguyễn Minh Khoa',
     email: 'minh.khoa@khtn.edu.vn',
     password: '123456',
     role: 'student',
     className: 'Lớp 7A',
     avatarInitials: 'NK',
+    avatarUrl: 'preset:atom',
+    approvalStatus: 'approved',
+    registeredAt: '2026-09-05',
   },
   {
-    id: 'teacher-1',
-    fullName: 'Cô Nguyễn Minh Anh',
-    email: 'co.minhanh@khtn.edu.vn',
+    id: 'student-2',
+    username: 'thaomy7a',
+    fullName: 'Trần Thảo My',
+    email: 'thao.my@khtn.edu.vn',
     password: '123456',
-    role: 'teacher',
-    className: 'Tổ KHTN THCS',
-    avatarInitials: 'MA',
+    role: 'student',
+    className: 'Lớp 7A',
+    avatarInitials: 'TM',
+    avatarUrl: 'preset:leaf',
+    approvalStatus: 'approved',
+    registeredAt: '2026-09-05',
+  },
+  {
+    id: 'student-3',
+    username: 'giahuy7a',
+    fullName: 'Lê Gia Huy',
+    email: 'gia.huy@khtn.edu.vn',
+    password: '123456',
+    role: 'student',
+    className: 'Lớp 7A',
+    avatarInitials: 'GH',
+    avatarUrl: 'preset:flask',
+    approvalStatus: 'approved',
+    registeredAt: '2026-09-06',
+  },
+  {
+    id: 'student-4',
+    username: 'baongoc7a',
+    fullName: 'Phạm Bảo Ngọc',
+    email: 'bao.ngoc@khtn.edu.vn',
+    password: '123456',
+    role: 'student',
+    className: 'Lớp 7A',
+    avatarInitials: 'BN',
+    avatarUrl: 'preset:planet',
+    approvalStatus: 'approved',
+    registeredAt: '2026-09-07',
+  },
+  {
+    id: 'student-5',
+    username: 'anhduy7b',
+    fullName: 'Đỗ Anh Duy',
+    email: 'anh.duy@khtn.edu.vn',
+    password: '123456',
+    role: 'student',
+    className: 'Lớp 7B',
+    avatarInitials: 'AD',
+    avatarUrl: 'preset:compass',
+    approvalStatus: 'approved',
+    registeredAt: '2026-09-06',
+  },
+  {
+    id: 'student-6',
+    username: 'khanhvy7b',
+    fullName: 'Võ Khánh Vy',
+    email: 'khanh.vy@khtn.edu.vn',
+    password: '123456',
+    role: 'student',
+    className: 'Lớp 7B',
+    avatarInitials: 'KV',
+    avatarUrl: 'preset:leaf',
+    approvalStatus: 'approved',
+    registeredAt: '2026-09-08',
+  },
+  {
+    id: 'student-7',
+    username: 'quocbao7c',
+    fullName: 'Bùi Quốc Bảo',
+    email: 'quoc.bao@khtn.edu.vn',
+    password: '123456',
+    role: 'student',
+    className: 'Lớp 7C',
+    avatarInitials: 'QB',
+    avatarUrl: 'preset:microscope',
+    approvalStatus: 'approved',
+    registeredAt: '2026-09-08',
+  },
+  {
+    id: 'student-8',
+    username: 'ngocanh7c',
+    fullName: 'Hoàng Ngọc Ánh',
+    email: 'ngoc.anh@khtn.edu.vn',
+    password: '123456',
+    role: 'student',
+    className: 'Lớp 7C',
+    avatarInitials: 'NA',
+    avatarUrl: 'preset:atom',
+    approvalStatus: 'approved',
+    registeredAt: '2026-09-09',
+  },
+  {
+    id: 'student-pending-1',
+    username: 'minhquan7b',
+    fullName: 'Hoàng Minh Quân',
+    password: '123456',
+    role: 'student',
+    className: 'Lớp 7B',
+    avatarInitials: 'MQ',
+    avatarUrl: 'preset:flask',
+    approvalStatus: 'pending',
+    registeredAt: '2026-11-27',
+  },
+  {
+    id: 'student-pending-2',
+    username: 'khanhlinh7c',
+    fullName: 'Vũ Khánh Linh',
+    password: '123456',
+    role: 'student',
+    className: 'Lớp 7C',
+    avatarInitials: 'KL',
+    avatarUrl: 'preset:planet',
+    approvalStatus: 'pending',
+    registeredAt: '2026-11-27',
+  },
+  {
+    id: 'student-rejected-1',
+    username: 'testkhach7d',
+    fullName: 'Tài khoản trùng lớp 7D',
+    password: '123456',
+    role: 'student',
+    className: 'Lớp 7D',
+    avatarInitials: 'TK',
+    avatarUrl: 'preset:compass',
+    approvalStatus: 'rejected',
+    registeredAt: '2026-11-25',
   },
 ];
 
+export const INITIAL_USERS: User[] = [SYSTEM_TEACHER_USER, ...INITIAL_STUDENT_USERS];
+
 export const INITIAL_LESSONS: Lesson[] = [
-  {
-    id: 'lesson-bio-1',
-    title: 'Tế bào – Đơn vị cơ bản của sự sống',
-    subject: 'Sinh học',
-    grade: 6,
-    durationMinutes: 15,
-    summary:
-      'Khám phá cấu tạo ba thành phần chính của tế bào và điểm khác biệt thú vị giữa tế bào thực vật với tế bào động vật.',
-    keyFormula: 'Tế bào thực vật = Màng tế bào + Tế bào chất + Nhân + Thành tế bào & Lục lạp',
-    keyTakeaways: [
-      'Mọi cơ thể sống từ vi khuẩn đến con người đều được cấu tạo từ tế bào.',
-      'Tế bào thực vật có thành tế bào giúp giữ hình dạng cố định và lục lạp để quang hợp.',
-      'Kính hiển vi quang học giúp quan sát tế bào biểu bì vảy hành rõ nét ở độ phóng đại 100x.',
-    ],
-    experimentNote:
-      'Thực hành tuần này: Chuẩn bị tiêu bản vảy hành tây, nhỏ 1 giọt nước cất và đậy lá kính nghiêng 45 độ để tránh bọt khí.',
-    illustrationKey: 'biology',
-    authorName: 'Cô Nguyễn Minh Anh',
-    updatedAt: '2026-11-24',
-  },
   {
     id: 'lesson-chem-1',
     title: 'Nguyên tử và cấu tạo lớp vỏ electron',
@@ -73,7 +196,7 @@ export const INITIAL_LESSONS: Lesson[] = [
     experimentNote:
       'Hoạt động nhóm: Dùng đất nặn màu xanh, đỏ và dây kẽm tạo mô hình nguyên tử Carbon (6p, 6n, 6e).',
     illustrationKey: 'chemistry',
-    authorName: 'Cô Nguyễn Minh Anh',
+    authorName: SYSTEM_TEACHER_CONFIG.fullName,
     updatedAt: '2026-11-25',
   },
   {
@@ -93,7 +216,7 @@ export const INITIAL_LESSONS: Lesson[] = [
     experimentNote:
       'Thí nghiệm tại lớp: Chiếu chùm tia sáng hẹp từ đèn pin qua lăng kính lên màn trắng để quan sát quang phổ.',
     illustrationKey: 'physics',
-    authorName: 'Cô Nguyễn Minh Anh',
+    authorName: SYSTEM_TEACHER_CONFIG.fullName,
     updatedAt: '2026-11-26',
   },
   {
@@ -113,28 +236,8 @@ export const INITIAL_LESSONS: Lesson[] = [
     experimentNote:
       'Gợi ý tự quan sát ở nhà: Đặt một cành rong đuôi chó trong cốc nước ngoài nắng và đếm bọt khí oxygen nổi lên.',
     illustrationKey: 'biology',
-    authorName: 'Cô Nguyễn Minh Anh',
+    authorName: SYSTEM_TEACHER_CONFIG.fullName,
     updatedAt: '2026-11-26',
-  },
-  {
-    id: 'lesson-chem-2',
-    title: 'Phản ứng hóa học và bảo toàn khối lượng',
-    subject: 'Hóa học',
-    grade: 8,
-    durationMinutes: 20,
-    summary:
-      'Nhận biết dấu hiệu xảy ra phản ứng hóa học như đổi màu, tạo kết tủa, tỏa nhiệt và vận dụng định luật bảo toàn khối lượng.',
-    keyFormula: 'm(Chất tham gia) = m(Sản phẩm tạo thành)',
-    keyTakeaways: [
-      'Trong phản ứng hóa học, chỉ có liên kết giữa các nguyên tử thay đổi, số nguyên tử mỗi nguyên tố giữ nguyên.',
-      'Tổng khối lượng các chất sản phẩm luôn bằng tổng khối lượng các chất tham gia phản ứng.',
-      'Có thể nhận biết phản ứng qua sự sủi bọt khí, xuất hiện chất rắn không tan hoặc thay đổi nhiệt độ.',
-    ],
-    experimentNote:
-      'Lưu ý an toàn: Luôn đeo kính bảo hộ khi làm thí nghiệm với dung dịch giấm ăn và bột baking soda.',
-    illustrationKey: 'chemistry',
-    authorName: 'Cô Nguyễn Minh Anh',
-    updatedAt: '2026-11-27',
   },
   {
     id: 'lesson-phys-2',
@@ -153,19 +256,59 @@ export const INITIAL_LESSONS: Lesson[] = [
     experimentNote:
       'Thực hành: Rắc mạt sắt mịn lên tấm bìa trong đặt trên nam châm chữ U rồi gõ nhẹ để nhìn rõ đường sức từ.',
     illustrationKey: 'physics',
-    authorName: 'Cô Nguyễn Minh Anh',
+    authorName: SYSTEM_TEACHER_CONFIG.fullName,
     updatedAt: '2026-11-27',
+  },
+  {
+    id: 'lesson-chem-2',
+    title: 'Bảng tuần hoàn các nguyên tố hóa học (KHTN 7)',
+    subject: 'Hóa học',
+    grade: 7,
+    durationMinutes: 20,
+    summary:
+      'Làm quen với nguyên tắc sắp xếp các nguyên tố theo chiều tăng dần điện tích hạt nhân, chu kì và nhóm trong bảng tuần hoàn.',
+    keyFormula: 'Số hiệu nguyên tử = Số proton = Số electron  |  Số lớp e = Số thứ tự chu kì',
+    keyTakeaways: [
+      'Bảng tuần hoàn gồm các ô nguyên tố, 7 chu kì (hàng ngang) và các nhóm (cột dọc).',
+      'Các nguyên tố kim loại chiếm phần lớn bảng tuần hoàn, nằm ở phía trái và giữa.',
+      'Nhóm VIIIA gồm các khí hiếm có lớp electron ngoài cùng bền vững.',
+    ],
+    experimentNote:
+      'Hoạt động lớp 7: Tra cứu nhanh 20 nguyên tố đầu tiên để xác định kim loại, phi kim và khí hiếm.',
+    illustrationKey: 'chemistry',
+    authorName: SYSTEM_TEACHER_CONFIG.fullName,
+    updatedAt: '2026-11-27',
+  },
+  {
+    id: 'lesson-bio-1',
+    title: 'Tốc độ chuyển động và đồ thị quãng đường – thời gian',
+    subject: 'Vật lí',
+    grade: 7,
+    durationMinutes: 18,
+    summary:
+      'Cách xác định tốc độ chuyển động bằng công thức v = s/t, đổi đơn vị m/s sang km/h và đọc đồ thị quãng đường theo thời gian.',
+    keyFormula: 'v = s / t   |   1 m/s = 3,6 km/h',
+    keyTakeaways: [
+      'Tốc độ cho biết mức độ nhanh hay chậm của chuyển động, đo bằng quãng đường đi được trong một đơn vị thời gian.',
+      'Đơn vị đo tốc độ phổ biến là m/s và km/h.',
+      'Đồ thị quãng đường – thời gian của chuyển động đều là một đường thẳng xiên góc đi qua gốc tọa độ.',
+    ],
+    experimentNote:
+      'Thực hành đo tốc độ: Dùng đồng hồ bấm giây và thước dây đo tốc độ chạy quãng đường 30 m tại sân trường.',
+    illustrationKey: 'physics',
+    authorName: SYSTEM_TEACHER_CONFIG.fullName,
+    updatedAt: '2026-11-24',
   },
 ];
 
 export const INITIAL_QUIZZES: Quiz[] = [
   {
     id: 'quiz-bio-1',
-    title: 'Trắc nghiệm nhanh: Tế bào & Quang hợp',
+    title: 'Trắc nghiệm nhanh: Quang hợp & Trao đổi chất 7',
     subject: 'Sinh học',
     grade: 7,
     durationMinutes: 10,
-    lessonId: 'lesson-bio-1',
+    lessonId: 'lesson-bio-2',
     createdAt: '2026-11-24',
     questions: [
       {
@@ -189,16 +332,16 @@ export const INITIAL_QUIZZES: Quiz[] = [
       },
       {
         id: 'q-bio-3',
-        prompt: 'Dụng cụ nào phù hợp nhất để quan sát hình dạng tế bào biểu bì vảy hành?',
-        options: ['Kính lúp cầm tay', 'Ống nhòm', 'Kính hiển vi quang học', 'Nhiệt kế thủy ngân'],
-        correctIndex: 2,
-        explanation: 'Tế bào có kích thước hiển vi nên cần kính hiển vi quang học để quan sát rõ thành tế bào và nhân.',
+        prompt: 'Khí khổng tập trung nhiều nhất ở bộ phận nào của đa số các loài cây trên cạn?',
+        options: ['Mặt dưới của lá', 'Vỏ thân gỗ già', 'Chóp rễ chính', 'Cánh hoa'],
+        correctIndex: 0,
+        explanation: 'Khí khổng tập trung chủ yếu ở mặt dưới lá giúp hạn chế mất nước quá mức khi nắng gắt.',
       },
     ],
   },
   {
     id: 'quiz-chem-1',
-    title: 'Ôn tập Cấu tạo nguyên tử',
+    title: 'Ôn tập Cấu tạo nguyên tử (KHTN 7)',
     subject: 'Hóa học',
     grade: 7,
     durationMinutes: 10,
@@ -235,7 +378,7 @@ export const INITIAL_QUIZZES: Quiz[] = [
   },
   {
     id: 'quiz-phys-1',
-    title: 'Khám phá Ánh sáng & Từ trường',
+    title: 'Khám phá Ánh sáng & Từ trường (KHTN 7)',
     subject: 'Vật lí',
     grade: 7,
     durationMinutes: 10,
@@ -270,44 +413,45 @@ export const INITIAL_QUIZZES: Quiz[] = [
       },
     ],
   },
+  ...GRADE7_QUESTION_BANK_QUIZZES,
 ];
 
 export const INITIAL_ANNOUNCEMENTS: Announcement[] = [
   {
     id: 'ann-1',
-    title: 'Chuẩn bị tiết thực hành Kính hiển vi thứ Năm',
+    title: 'Chuẩn bị tiết thực hành Bài 32 khối 7 thứ Năm',
     content:
-      'Các em tổ 1 và tổ 2 mang theo 1 củ hành tây nhỏ và khăn giấy sạch. Phòng thí nghiệm KHTN mở cửa lúc 7h15 để các nhóm nhận kính hiển vi và lam kính.',
+      'Các lớp 7A, 7B, 7C mang theo 2 cành hoa hồng trắng và túi nilon trong suốt. Phòng thí nghiệm KHTN 7 mở cửa lúc 7h15 để các nhóm nhận cốc thủy tinh và mực màu.',
     category: 'Thực hành',
     priority: 'Quan trọng',
-    authorName: 'Cô Nguyễn Minh Anh',
+    authorName: SYSTEM_TEACHER_CONFIG.fullName,
     createdAt: '2026-11-27',
   },
   {
     id: 'ann-2',
-    title: 'Lịch ôn tập giữa học kì môn Khoa học tự nhiên 7',
+    title: 'Lịch ôn tập Chương VII môn Khoa học tự nhiên 7',
     content:
-      'Học sinh hoàn thành 2 bài trắc nghiệm nhanh về Cấu tạo nguyên tử và Ánh sáng trước Chủ nhật tuần này để cô tổng hợp câu hỏi cần giải đáp trên lớp.',
+      'Học sinh khối 7 hoàn thành Thử thách KHTN mỗi ngày và các câu ôn tập nhanh trong Chương VII trước Chủ nhật để tích lũy XP và củng cố kiến thức kiểm tra giữa kì.',
     category: 'Kiểm tra',
     priority: 'Quan trọng',
-    authorName: 'Cô Nguyễn Minh Anh',
+    authorName: SYSTEM_TEACHER_CONFIG.fullName,
     createdAt: '2026-11-25',
   },
   {
     id: 'ann-3',
-    title: 'Câu lạc bộ Khoa học vui chiều thứ Sáu',
+    title: 'Câu lạc bộ Khoa học vui khối 7 chiều thứ Sáu',
     content:
-      'Tuần này CLB sẽ thực hiện thí nghiệm chế tạo la bàn mini từ kim khâu và nút bần. Mời các bạn yêu thích Vật lí đăng ký tại phòng B203.',
+      'Tuần này CLB KHTN 7 sẽ thực hiện thí nghiệm chế tạo la bàn mini từ kim khâu và nút bần. Mời các bạn khối 7 đăng ký tại phòng B203.',
     category: 'Lịch học',
     priority: 'Thường',
-    authorName: 'Cô Nguyễn Minh Anh',
+    authorName: SYSTEM_TEACHER_CONFIG.fullName,
     createdAt: '2026-11-23',
   },
 ];
 
 export const INITIAL_COMPLETED_LESSONS: string[] = [
-  'lesson-bio-1',
   'lesson-phys-1',
+  'lesson-bio-2',
   'ch7-bai-21',
 ];
 
@@ -326,49 +470,147 @@ export const INITIAL_SUBMISSIONS: QuizSubmission[] = [
   },
 ];
 
+function getRelativeDateKey(offsetDays: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+const TODAY_DATE_KEY = getRelativeDateKey(0);
+const YESTERDAY_DATE_KEY = getRelativeDateKey(-1);
+const TWO_DAYS_AGO_DATE_KEY = getRelativeDateKey(-2);
+
+/**
+ * Hồ sơ học tập, XP và chuỗi ngày học (Streak) của các học sinh khối 7 đã duyệt.
+ */
 export const INITIAL_CLASS_ROSTER: StudentRecord[] = [
   {
     id: 'student-1',
     fullName: 'Nguyễn Minh Khoa',
     className: 'Lớp 7A',
-    completedLessonIds: ['lesson-bio-1', 'lesson-phys-1', 'ch7-bai-21'],
-    averageScore10: 10,
-    trainingPoints: 50,
-    lastActive: 'Hôm nay',
+    avatarInitials: 'NK',
+    avatarUrl: 'preset:atom',
+    completedLessonIds: ['lesson-phys-1', 'lesson-bio-2', 'ch7-bai-21'],
+    averageScore10: 9.2,
+    trainingPoints: 210,
+    streak: 4,
+    lastStreakDate: YESTERDAY_DATE_KEY,
+    lastActive: 'Hôm qua',
   },
   {
     id: 'student-2',
     fullName: 'Trần Thảo My',
     className: 'Lớp 7A',
+    avatarInitials: 'TM',
+    avatarUrl: 'preset:leaf',
     completedLessonIds: [
-      'lesson-bio-1',
       'lesson-chem-1',
       'lesson-phys-1',
       'lesson-bio-2',
       'ch7-bai-21',
       'ch7-bai-22',
       'ch7-bai-23',
+      'ch7-bai-25',
     ],
-    averageScore10: 9.2,
-    trainingPoints: 140,
+    averageScore10: 9.6,
+    trainingPoints: 340,
+    streak: 9,
+    lastStreakDate: TODAY_DATE_KEY,
     lastActive: 'Hôm nay',
   },
   {
     id: 'student-3',
     fullName: 'Lê Gia Huy',
     className: 'Lớp 7A',
-    completedLessonIds: ['lesson-bio-1', 'lesson-chem-1', 'ch7-bai-21'],
-    averageScore10: 7.3,
-    trainingPoints: 80,
+    avatarInitials: 'GH',
+    avatarUrl: 'preset:flask',
+    completedLessonIds: ['lesson-chem-1', 'ch7-bai-21', 'ch7-bai-22'],
+    averageScore10: 7.8,
+    trainingPoints: 230,
+    streak: 5,
+    lastStreakDate: YESTERDAY_DATE_KEY,
     lastActive: 'Hôm qua',
   },
   {
     id: 'student-4',
     fullName: 'Phạm Bảo Ngọc',
     className: 'Lớp 7A',
-    completedLessonIds: ['lesson-bio-1'],
-    averageScore10: 4.5,
-    trainingPoints: 30,
+    avatarInitials: 'BN',
+    avatarUrl: 'preset:planet',
+    completedLessonIds: ['ch7-bai-21'],
+    averageScore10: 6.5,
+    trainingPoints: 130,
+    streak: 2,
+    lastStreakDate: TWO_DAYS_AGO_DATE_KEY,
     lastActive: '2 ngày trước',
+  },
+  {
+    id: 'student-5',
+    fullName: 'Đỗ Anh Duy',
+    className: 'Lớp 7B',
+    avatarInitials: 'AD',
+    avatarUrl: 'preset:compass',
+    completedLessonIds: [
+      'lesson-chem-1',
+      'lesson-phys-1',
+      'ch7-bai-21',
+      'ch7-bai-22',
+      'ch7-bai-24',
+      'ch7-bai-25',
+    ],
+    averageScore10: 9.4,
+    trainingPoints: 310,
+    streak: 7,
+    lastStreakDate: TODAY_DATE_KEY,
+    lastActive: 'Hôm nay',
+  },
+  {
+    id: 'student-6',
+    fullName: 'Võ Khánh Vy',
+    className: 'Lớp 7B',
+    avatarInitials: 'KV',
+    avatarUrl: 'preset:leaf',
+    completedLessonIds: ['lesson-bio-2', 'ch7-bai-21', 'ch7-bai-22', 'ch7-bai-28'],
+    averageScore10: 8.5,
+    trainingPoints: 245,
+    streak: 6,
+    lastStreakDate: TODAY_DATE_KEY,
+    lastActive: 'Hôm nay',
+  },
+  {
+    id: 'student-7',
+    fullName: 'Bùi Quốc Bảo',
+    className: 'Lớp 7C',
+    avatarInitials: 'QB',
+    avatarUrl: 'preset:microscope',
+    completedLessonIds: [
+      'lesson-chem-1',
+      'lesson-phys-1',
+      'ch7-bai-21',
+      'ch7-bai-22',
+      'ch7-bai-23',
+      'ch7-bai-28',
+    ],
+    averageScore10: 9.0,
+    trainingPoints: 285,
+    streak: 8,
+    lastStreakDate: TODAY_DATE_KEY,
+    lastActive: 'Hôm nay',
+  },
+  {
+    id: 'student-8',
+    fullName: 'Hoàng Ngọc Ánh',
+    className: 'Lớp 7C',
+    avatarInitials: 'NA',
+    avatarUrl: 'preset:atom',
+    completedLessonIds: ['ch7-bai-21', 'ch7-bai-22'],
+    averageScore10: 7.4,
+    trainingPoints: 175,
+    streak: 3,
+    lastStreakDate: YESTERDAY_DATE_KEY,
+    lastActive: 'Hôm qua',
   },
 ];

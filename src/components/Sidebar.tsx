@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { X } from 'lucide-react';
 import type { User } from '../types/lms';
 import { LabFlaskIllustration, MicroscopeIllustration } from './ScienceIllustrations';
+import { StudentAvatar } from './StudentAvatar';
 
 export interface SidebarItem {
   id: string;
@@ -27,15 +28,18 @@ export function Sidebar({
   mobileOpen,
   onCloseMobile,
 }: SidebarProps) {
-  const roleLabel = user.role === 'teacher' ? 'Giáo viên KHTN' : 'Học sinh THCS';
+  const roleLabel = user.role === 'teacher' ? 'Giáo viên KHTN 7' : 'Học sinh khối 7';
 
   const content = (
     <div className="flex flex-col h-full justify-between gap-6">
       <div className="space-y-6">
         <div className="flex items-center gap-3.5 px-2">
-          <div className="h-12 w-12 rounded-2xl bg-sky-600 text-white font-bold text-base flex items-center justify-center shrink-0">
-            {user.avatarInitials}
-          </div>
+          <StudentAvatar
+            name={user.fullName}
+            initials={user.avatarInitials}
+            avatarUrl={user.avatarUrl}
+            size="md"
+          />
           <div className="min-w-0">
             <p className="text-base font-bold text-slate-900 truncate">
               {user.fullName}

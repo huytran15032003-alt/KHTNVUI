@@ -9,6 +9,8 @@ import {
   filterLessons,
   getInitials,
   gradeChapter7Review,
+  isReservedAdminUsername,
+  validateAdminPasswordChange,
   validateAnnouncementInput,
   validateAuthInput,
   validateChapter7QuestionInput,
@@ -22,7 +24,7 @@ const sampleLessons: Lesson[] = [
     id: 'l-1',
     title: 'Tế bào – Đơn vị cơ bản của sự sống',
     subject: 'Sinh học',
-    grade: 6,
+    grade: 7,
     durationMinutes: 15,
     summary: 'Tìm hiểu cấu tạo tế bào thực vật và động vật.',
     keyTakeaways: ['Mọi cơ thể sống đều cấu tạo từ tế bào'],
@@ -139,17 +141,29 @@ test('classifyStudentPerformance returns accessible Vietnamese labels', () => {
 });
 
 test('validation helpers catch missing/invalid inputs without silently falling back', () => {
-  const badAuth = validateAuthInput({ email: 'invalid', password: '123' }, 'login');
+  const badAuth = validateAuthInput({ username: '', password: '123' }, 'login');
   assert.equal(badAuth.valid, false);
-  assert.ok(badAuth.errors.email);
+  assert.ok(badAuth.errors.username);
   assert.ok(badAuth.errors.password);
+
+  const badGradeRegister = validateAuthInput(
+    {
+      username: 'hocsinh8a',
+      password: 'password123',
+      fullName: 'Nguyễn Minh Khoa',
+      className: 'Lớp 8A',
+    },
+    'register',
+  );
+  assert.equal(badGradeRegister.valid, false);
+  assert.ok(badGradeRegister.errors.className);
 
   const goodRegister = validateAuthInput(
     {
-      email: 'hocsinh@khtn.edu.vn',
+      username: 'minhkhoa7a',
       password: 'password123',
       fullName: 'Nguyễn Minh Khoa',
-      className: '7A',
+      className: 'Lớp 7A',
     },
     'register',
   );
@@ -264,3 +278,49 @@ test('filterChapter7Lessons and validateChapter7QuestionInput work accurately', 
   assert.ok(badQ.errors.options);
   assert.ok(badQ.errors.explanation);
 });
+
+test('isReservedAdminUsername blocks admin username and reserved management names', () => {
+  assert.equal(isReservedAdminUsername('gv_khtn7', 'gv_khtn7'), true);
+  assert.equal(isReservedAdminUsername('  GV_KHTN7  ', 'gv_khtn7'), true);
+  assert.equal(isReservedAdminUsername('admin', 'gv_khtn7'), true);
+  assert.equal(isReservedAdminUsername('giaovien_toan', 'gv_khtn7'), true);
+  assert.equal(isReservedAdminUsername('minhduc7a', 'gv_khtn7'), false);
+});
+
+test('validateAdminPasswordChange verifies current password, strength, difference, and confirmation', () => {
+  const wrongCurrent = validateAdminPasswordChange({
+    currentPassword: 'wrong',
+    expectedCurrentPassword: 'Khtn7@2026',
+    newPassword: 'NewPassword@2027',
+    confirmPassword: 'NewPassword@2027',
+  });
+  assert.equal(wrongCurrent.valid, false);
+  assert.ok(wrongCurrent.errors.currentPassword);
+
+  const sameAsOld = validateAdminPasswordChange({
+    currentPassword: 'Khtn7@2026',
+    expectedCurrentPassword: 'Khtn7@2026',
+    newPassword: 'Khtn7@2026',
+    confirmPassword: 'Khtn7@2026',
+  });
+  assert.equal(sameAsOld.valid, false);
+  assert.ok(sameAsOld.errors.newPassword);
+
+  const mismatch = validateAdminPasswordChange({
+    currentPassword: 'Khtn7@2026',
+    expectedCurrentPassword: 'Khtn7@2026',
+    newPassword: 'NewPassword@2027',
+    confirmPassword: 'OtherPassword@2027',
+  });
+  assert.equal(mismatch.valid, false);
+  assert.ok(mismatch.errors.confirmPassword);
+
+  const valid = validateAdminPasswordChange({
+    currentPassword: 'Khtn7@2026',
+    expectedCurrentPassword: 'Khtn7@2026',
+    newPassword: 'NewPassword@2027',
+    confirmPassword: 'NewPassword@2027',
+  });
+  assert.equal(valid.valid, true);
+});
+
