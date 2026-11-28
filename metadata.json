@@ -1,0 +1,6 @@
+{
+  "name": "KhoaHọcLab — LMS Khoa học Tự nhiên THCS",
+  "description": "Nền tảng quản lí lớp học và học tập môn Khoa học tự nhiên dành cho học sinh và giáo viên THCS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
